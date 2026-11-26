@@ -1,0 +1,12 @@
+export * as authService from './authService';
+export * as profileService from './profileService';
+export * as settingsService from './settingsService';
+export * as modelService from './modelService';
+export * as scheduleService from './scheduleService';
+export * as sessionService from './sessionService';
+export * as studentService from './studentService';
+export * as faceService from './faceService';
+export * as consentService from './consentService';
+export * as attendanceService from './attendanceService';
+export * as resultsService from './resultsService';
+export * as alertService from './alertService';

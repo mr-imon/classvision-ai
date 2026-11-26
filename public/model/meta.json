@@ -1,0 +1,16 @@
+{
+  "inputs": [
+    "face_landmarks_flat"
+  ],
+  "outputs": [
+    "boredom",
+    "engagement",
+    "confusion",
+    "frustration"
+  ],
+  "n_landmarks": 468,
+  "feature_dim": 1404,
+  "label_scale": 3,
+  "val_mae": 0.1931,
+  "clips_used": 6281
+}

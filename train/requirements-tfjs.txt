@@ -1,0 +1,13 @@
+# Conversion environment (Python 3.10) for the TensorFlow.js exporter.
+#
+# The exporter pulls in tensorflow-decision-forests, which needs a newer
+# protobuf than MediaPipe allows, so it lives in its own virtualenv:
+#
+#   python3.10 -m venv .venv-tfjs
+#   .venv-tfjs/bin/pip install -r requirements-tfjs.txt
+#   TFJS_PYTHON="$PWD/.venv-tfjs/bin/python" .venv/bin/python train_engagement_model.py
+tensorflow==2.19.0
+tensorflowjs==4.22.0
+tensorflow-decision-forests==1.12.0
+ydf==0.16.0
+protobuf>=6.31.1

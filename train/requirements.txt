@@ -1,0 +1,12 @@
+# Training environment (Python 3.10).
+#
+# MediaPipe 0.10.x is the last line that still ships the
+# `mediapipe.solutions.face_mesh` API used for the 468 landmarks, and it
+# pins protobuf < 5. The TF.js converter needs the opposite (see
+# requirements-tfjs.txt), so it runs in its own environment.
+tensorflow==2.19.0
+mediapipe==0.10.21
+protobuf<5
+numpy<2
+opencv-python==4.11.0.86
+scikit-learn
