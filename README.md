@@ -1,4 +1,4 @@
-# EduVision AI — Classroom Attention & Engagement Analysis
+# ClassVision AI — Classroom Attention & Engagement Analysis
 
 **Thesis project:** Computer Vision-Based Classroom Attention and Engagement
 Analysis.
