@@ -62,20 +62,26 @@ python train_engagement_model.py --zip /path/DAiSEE.zip
 
 ## What the model does
 
-| Input  | 468 × 3D face landmarks = **1,404 float32 values** |
-|--------|-----------------------------------------------------|
+| Input  | 6 frames × (468 normalized 3D landmarks + 24 affective geometry + 24 temporal deltas) = **`(6, 1452)` float32 sequence** |
+|--------|--------------------------------------------------------------------------------------------------------------------------|
 | Output | 4 scores in [0, 1]: **Boredom · Engagement · Confusion · Frustration** |
 
-Scores are trained on the [DAiSEE dataset](https://people.iith.ac.in/vineethnb/resources/daisee/index.html) labels (0–3 scale, normalised to 0–1).
+Scores are trained on the [DAiSEE dataset](https://people.iith.ac.in/vineethnb/resources/daisee/index.html) labels (0–3 scale, normalised to 0–1) using the official subject-disjoint splits (Train=70 subjects, Validation=22 subjects, Test=21 subjects).
 
 ## Architecture
 
+`MultiScale Temporal Affective CNN` (`multiscale_temporal_affective_cnn`, 661,812 parameters):
+
 ```
-Input (1404) → BatchNorm → Dense(512, ReLU) → Dropout(0.3)
-             → Dense(256, ReLU) → Dropout(0.3)
-             → Dense(128, ReLU) → Dropout(0.2)
-             → Dense(4, Sigmoid)
+Input (6, 1452) → BatchNorm → Dropout(0.15)
+                → Conv1D(192, k=1, ReLU) → BatchNorm
+                → MultiScale Residual Block [Conv1D(96, k=3) || Conv1D(96, k=5)] → Conv1D(192, k=3) + Residual
+                → Conv1D(128, k=3, ReLU) → BatchNorm → Dropout(0.25)
+                → [GlobalAveragePooling1D || GlobalMaxPooling1D] (256-D)
+                → Dense(128, ReLU) → BatchNorm → Dropout(0.3) → Dense(64, ReLU) → Dense(4, Sigmoid)
 ```
+
+Trained with `Huber(delta=0.18)` loss, `AdamW(lr=8e-4, weight_decay=1e-4)`, inverse-frequency sample balancing, and Gaussian feature jitter (`0.015`).
 
 ## Browser inference
 

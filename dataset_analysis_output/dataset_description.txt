@@ -1,0 +1,96 @@
+==============================================================================
+  FULL DATASET DESCRIPTION REPORT — DAiSEE
+  (Dataset for Affective States in E-Environments)
+  Generated: 2026-12-16T19:37:20
+==============================================================================
+
+1. ARCHIVE & INVENTORY
+------------------------------------------------------------------------------
+  Source Archive          : /home/imonfarazi/9 Semester/Thesis/classvision-ai/DAiSEE.zip
+  Archive Size (on disk)  : 14.28 GB
+  Uncompressed Content    : 14.42 GB
+  Total Video Clips       : 9,068 clips
+    - .avi clips          : 8,232 (90.78%)
+    - .mp4 clips          : 836 (9.22%)
+  Unique Subjects         : 113 participants
+  Cross-Split Subject Leak: Train∩Val=0, Train∩Test=0, Val∩Test=0 (Subject-disjoint)
+  File Extensions in ZIP  : {'.txt': 4, '.avi': 8232, '.mp4': 836, '(none)': 2, '.csv': 4, '.py': 2}
+
+2. DATASET SPLITS & LABEL COVERAGE
+------------------------------------------------------------------------------
+  Split          Videos   Subjects   SplitCSV   AnyLabel     Male   Female    .avi    .mp4
+  Train           5,482         70      5,358      5,482    3,739    1,743   4,976     506
+  Validation      1,720         22      1,429      1,720    1,188      532   1,536     184
+  Test            1,866         21      1,784      1,784    1,301      565   1,720     146
+  TOTAL           9,068        113      8,571      8,986    6,228    2,840   8,232     836
+
+  Label File Consistency Notes:
+    - AllLabels.csv rows                    : 8,925
+    - Train + Val + Test CSV sum            : 8,571 (5,358 + 1,429 + 1,784)
+    - Union of all label CSVs               : 8,986 clips
+    - In AllLabels.csv but not Split CSVs   : 415 clips
+    - In TestLabels.csv but not AllLabels   : 61 clips
+    - Video clips with NO label in any CSV  : 82 clips
+    - Note: DAiSEE CSV headers have a trailing space in 'Frustration '.
+
+3. GENDER & SUBJECT DISTRIBUTION
+------------------------------------------------------------------------------
+  Male    : 6,228 clips (68.68%), 81 unique subjects | Means -> Boredom=0.883, Engagement=2.324, Confusion=0.369, Frustration=0.253
+  Female  : 2,840 clips (31.32%), 32 unique subjects | Means -> Boredom=0.809, Engagement=2.517, Confusion=0.596, Frustration=0.360
+  Clips/Subject: min=1, median=85.0, mean=80.25 ± 33.76, max=142
+
+4. ALL AFFECTIVE FEATURES (Ordinal Scale: 0=Very Low, 1=Low, 2=High, 3=Very High)
+------------------------------------------------------------------------------
+  Feature            N    Mean     Std  NormMean   Med   IQR    Skew    Kurt  ImbRatio
+  Boredom        8,986  0.8602  0.8776    0.2867   1.0   2.0   0.603  -0.690    11.58x
+  Engagement     8,986  2.3833  0.6157    0.7944   2.0   1.0  -0.641   0.348    72.84x
+  Confusion      8,986  0.4390  0.6920    0.1463   0.0   1.0   1.473   1.446    59.86x
+  Frustration    8,986  0.2860  0.5814    0.0953   0.0   0.0   2.199   4.915    79.66x
+
+  Class Level Breakdown (Count & %):
+    Boredom     : L0=3,844 (42.8%) | L1=2,886 (32.1%) | L2=1,924 (21.4%) | L3=332 (3.7%)
+    Engagement  : L0=61 (0.7%) | L1=458 (5.1%) | L2=4,443 (49.4%) | L3=4,024 (44.8%)
+    Confusion   : L0=5,986 (66.6%) | L1=2,155 (24.0%) | L2=745 (8.3%) | L3=100 (1.1%)
+    Frustration : L0=6,930 (77.1%) | L1=1,629 (18.1%) | L2=340 (3.8%) | L3=87 (1.0%)
+
+5. FEATURE CORRELATIONS
+------------------------------------------------------------------------------
+  Pearson Correlation Matrix:
+             Boredom  Engagement  Confusion  Frustration
+  Boredom       1.0000     -0.4166     0.1786       0.2487
+  Engagement   -0.4166      1.0000    -0.1314      -0.2043
+  Confusion     0.1786     -0.1314     1.0000       0.4082
+  Frustration   0.2487     -0.2043     0.4082       1.0000
+
+  Spearman Rank Correlation Matrix:
+             Boredom  Engagement  Confusion  Frustration
+  Boredom       1.0000     -0.4035     0.2011       0.2597
+  Engagement   -0.4035      1.0000    -0.1280      -0.1996
+  Confusion     0.2011     -0.1280     1.0000       0.4284
+  Frustration   0.2597     -0.1996     0.4284       1.0000
+
+6. MULTI-LABEL JOINT STATES (177 unique (B, E, C, F) combinations out of 256 possible)
+------------------------------------------------------------------------------
+  #1  (B=0, E=3, C=0, F=0) -> 1,958 clips (21.79%)
+  #2  (B=0, E=2, C=0, F=0) ->   930 clips (10.35%)
+  #3  (B=1, E=2, C=0, F=0) ->   728 clips ( 8.10%)
+  #4  (B=2, E=2, C=0, F=0) ->   683 clips ( 7.60%)
+  #5  (B=1, E=3, C=0, F=0) ->   574 clips ( 6.39%)
+  #6  (B=1, E=2, C=1, F=1) ->   272 clips ( 3.03%)
+  #7  (B=1, E=2, C=1, F=0) ->   272 clips ( 3.03%)
+  #8  (B=0, E=3, C=1, F=0) ->   248 clips ( 2.76%)
+  #9  (B=1, E=3, C=1, F=0) ->   235 clips ( 2.62%)
+  #10 (B=2, E=3, C=0, F=0) ->   194 clips ( 2.16%)
+
+7. VIDEO METADATA & FEATURE PIPELINE SUMMARY
+------------------------------------------------------------------------------
+  Clip Size (uncompressed): mean=1.63 MB, median=1.32 MB, min=0.55 MB, max=8.33 MB
+  Stratified Video Sample (n=36): Resolutions={'640x480': 36}, FPS=30.0, Frames=300–314, MeanDuration=10.11s
+  Visual Frame Stats (sample): Brightness=116.9±15.9 (0-255), Contrast=48.2, Sharpness(LapVar)=173.8
+  Extracted Feature Representations in DAiSEE / Model Workflow:
+    1) Raw Video Clips          : 10s RGB video @ ~30 fps, 640x480 (.avi / .mp4)
+    2) HOG Descriptors (hog.py) : Frame-level Histogram of Oriented Gradients
+    3) MediaPipe FaceMesh       : 468 3D landmarks (x, y, z) = 1,404 float32 features/clip
+    4) Normalized Targets       : 4 continuous labels in [0, 1] (raw 0-3 divided by 3)
+    5) Derived Indicators       : Net Engagement Index, Negative Affect Mean, Binary Engaged (>=2)
+==============================================================================

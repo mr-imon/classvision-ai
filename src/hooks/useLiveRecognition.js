@@ -5,7 +5,9 @@ import {
   logRecognitionEvents,
   upsertAttendance,
 } from '../services/attendanceService';
+import { createAlert } from '../services/alertService';
 import { saveEngagementResultsBatch } from '../services/resultsService';
+import { DEFAULT_APP_SETTINGS, getAllSettings } from '../services/settingsService';
 
 /**
  * The live recognition loop.
@@ -22,24 +24,30 @@ import { saveEngagementResultsBatch } from '../services/resultsService';
 
 const LOG_FLUSH_MS = 2000;
 const ENGAGEMENT_FLUSH_MS = 6000;
+const PHONE_ALERT_CONFIRM_FRAMES = 2;
 
 export default function useLiveRecognition({
   engine,
   sessionId,
   threshold = 0.363,
   confirmFrames = 3,
+  phoneDetection = true,
   scheduledStart = null,
   lateThresholdSeconds = 0,
   onError,
 }) {
   const [running, setRunning] = useState(false);
   const [faces, setFaces] = useState([]);
+  const [phones, setPhones] = useState([]);
   const [attendance, setAttendance] = useState([]);
   const [rosterSize, setRosterSize] = useState(0);
   const [error, setError] = useState(null);
 
   const candidatesRef = useRef([]);
   const confirmationsRef = useRef(new Map());
+  const phoneConfirmationsRef = useRef(new Map());
+  const alertCooldownRef = useRef(new Map());
+  const settingsRef = useRef(DEFAULT_APP_SETTINGS);
   const markedRef = useRef(new Set());
   const pendingLogsRef = useRef([]);
   const engagementRef = useRef(new Map());
@@ -52,6 +60,18 @@ export default function useLiveRecognition({
   useEffect(() => {
     sessionIdRef.current = sessionId;
   }, [sessionId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    getAllSettings()
+      .then(({ data }) => {
+        if (!cancelled && data) settingsRef.current = data;
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Load recognition candidates eagerly when the engine is available, so face
   // detection + recognition runs even before a session is started.
@@ -126,12 +146,14 @@ export default function useLiveRecognition({
           posture: face.engagement?.posture || null,
           face_visible: face.engagement?.face_visible ?? null,
           drowsy: Boolean(face.engagement?.drowsy),
+          phone_detected: Boolean(face.engagement?.phone_detected),
           confidence: face.similarity ?? null,
-          model_key: 'heuristic-v1',
+          model_key: face.engagement?.phone_detected ? 'heuristic-v1+yolov8n' : 'heuristic-v1',
           model_version: '1.0',
           raw_features: face.engagement || {},
         });
       });
+      samples.clear();
       if (!rows.length) return;
 
       const { error: sampleError } = await saveEngagementResultsBatch(rows);
@@ -203,9 +225,24 @@ export default function useLiveRecognition({
       try {
         const candidates = candidatesRef.current;
         const hasRoster = candidates.length > 0;
+        const appSettings = settingsRef.current || DEFAULT_APP_SETTINGS;
+        const detectPhonesNow =
+          Boolean(phoneDetection) && appSettings.engagement?.phone !== false;
 
-        // Detect faces (with embedding when we have a roster to match against).
-        const detected = await engine.detect(image, { embed: hasRoster });
+        // Detect faces (with embedding when we have a roster to match against)
+        // and mobile phones (when enabled).
+        const analysis = engine.analyzeFrame
+          ? await engine.analyzeFrame(image, {
+              embed: hasRoster,
+              detectPhones: detectPhonesNow,
+            })
+          : {
+              faces: await engine.detect(image, { embed: hasRoster }),
+              phones: [],
+            };
+
+        const detected = analysis.faces || [];
+        setPhones(detectPhonesNow ? analysis.phones || [] : []);
 
         // Match against the roster if available; otherwise mark every face as
         // unmatched so the overlay still draws bounding boxes.
@@ -250,6 +287,10 @@ export default function useLiveRecognition({
               (confirmationsRef.current.get(face.student_id) || 0) >= confirmFrames
           );
 
+          const cooldownMinutes = Math.max(1, Number(appSettings.alerts?.alert_cooldown || 5));
+          const cooldownMs = cooldownMinutes * 60 * 1000;
+          const phoneAlertEnabled = appSettings.alerts?.phone_alert !== false;
+
           confirmed.forEach((face) => {
             engagementRef.current.set(face.student_id, face);
             pendingLogsRef.current.push({
@@ -270,6 +311,36 @@ export default function useLiveRecognition({
               indicators: face.engagement || {},
               captured_at: new Date().toISOString(),
             });
+
+            // Track consecutive phone detections per student and raise a
+            // persisted behavior alert (with cooldown) when confirmed.
+            const prevPhoneStreak = phoneConfirmationsRef.current.get(face.student_id) || 0;
+            const nextPhoneStreak = face.engagement?.phone_detected ? prevPhoneStreak + 1 : 0;
+            phoneConfirmationsRef.current.set(face.student_id, nextPhoneStreak);
+
+            if (phoneAlertEnabled && nextPhoneStreak >= PHONE_ALERT_CONFIRM_FRAMES) {
+              const cooldownKey = `${active}:${face.student_id}:phone`;
+              const nowMs = Date.now();
+              const lastAlertAt = alertCooldownRef.current.get(cooldownKey) || 0;
+              if (nowMs - lastAlertAt >= cooldownMs) {
+                alertCooldownRef.current.set(cooldownKey, nowMs);
+                createAlert({
+                  session_id: active,
+                  student_id: face.student_id,
+                  alert_type: 'phone',
+                  severity: 'high',
+                  title: 'Mobile phone detected — Not engaged',
+                  message: `${face.full_name || 'Student'} is using a mobile phone in class (marked Not Engaged).`,
+                  icon: '📱',
+                  metadata: {
+                    phone_confidence: face.engagement?.phone_confidence ?? null,
+                    engagement_score: face.engagement?.engagement_score ?? null,
+                  },
+                }).catch((err) => {
+                  console.warn('[ClassVision] phone alert write failed:', err);
+                });
+              }
+            }
           });
 
           for (const face of confirmed) {
@@ -285,7 +356,7 @@ export default function useLiveRecognition({
         busyRef.current = false;
       }
     },
-    [confirmFrames, engine, flushEngagement, flushLogs, markPresent, threshold]
+    [confirmFrames, engine, flushEngagement, flushLogs, markPresent, phoneDetection, threshold]
   );
 
   /* --------------------------------------------------------------- controls */
@@ -315,6 +386,8 @@ export default function useLiveRecognition({
       candidatesRef.current = candidates;
       setRosterSize(candidates.length);
       confirmationsRef.current = new Map();
+      phoneConfirmationsRef.current = new Map();
+      alertCooldownRef.current = new Map();
       markedRef.current = new Set();
       pendingLogsRef.current = [];
       engagementRef.current = new Map();
@@ -355,6 +428,10 @@ export default function useLiveRecognition({
     const average = scores.length
       ? scores.reduce((sum, value) => sum + value, 0) / scores.length
       : null;
+    const phoneDetectedCount = faces.filter((face) => face.engagement?.phone_detected).length;
+    const notEngagedCount = faces.filter(
+      (face) => face.engagement && !face.engagement.engaged
+    ).length;
 
     return {
       faces: faces.length,
@@ -365,12 +442,16 @@ export default function useLiveRecognition({
       present: attendance.filter((row) => row.status === 'present').length,
       late: attendance.filter((row) => row.status === 'late').length,
       averageEngagement: average,
+      phones: phones.length,
+      phoneUsers: phoneDetectedCount,
+      notEngaged: notEngagedCount,
     };
-  }, [attendance, faces]);
+  }, [attendance, faces, phones.length]);
 
   return {
     running,
     faces,
+    phones,
     attendance,
     counters,
     rosterSize,

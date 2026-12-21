@@ -19,11 +19,13 @@ const BORDER_COLOR = {
   confirmed: '#10b981',
   pending: '#f59e0b',
   unknown: '#ef4444',
+  distracted: '#ef4444',
 };
 
 const THUMB_SIZE = 80; // px — the off-screen canvas capture size
 
 function getFaceColor(face) {
+  if (face.engagement?.phone_detected) return BORDER_COLOR.distracted;
   if (face.matched) return BORDER_COLOR.confirmed;
   if (face.student_id) return BORDER_COLOR.pending;
   return BORDER_COLOR.unknown;
@@ -101,6 +103,8 @@ export default function FaceMatrix({ faces = [], videoEl = null }) {
               : null;
           const headPose = face.engagement?.head_pose || null;
           const gaze = face.engagement?.gaze_direction || null;
+          const phoneDetected = Boolean(face.engagement?.phone_detected);
+          const notEngaged = face.engagement && !face.engagement.engaged;
 
           return (
             <div
@@ -144,6 +148,22 @@ export default function FaceMatrix({ faces = [], videoEl = null }) {
                   <div className="face-matrix-id">{externalId}</div>
                 )}
                 <div className="face-matrix-badges">
+                  {phoneDetected && (
+                    <span
+                      className="face-matrix-badge"
+                      style={{ color: '#ef4444', borderColor: '#ef4444' }}
+                    >
+                      📱 Mobile · Not Engaged
+                    </span>
+                  )}
+                  {!phoneDetected && notEngaged && (
+                    <span
+                      className="face-matrix-badge"
+                      style={{ color: '#ef4444', borderColor: '#ef4444' }}
+                    >
+                      Not Engaged
+                    </span>
+                  )}
                   {similarity != null && (
                     <span
                       className="face-matrix-badge"

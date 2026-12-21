@@ -42,6 +42,12 @@ const MODELS = [
     sha256: '0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79',
     size: 38696353,
   },
+  {
+    file: 'yolov8n.onnx',
+    url: 'https://huggingface.co/SpotLab/YOLOv8Detection/resolve/3005c6751fb19cdeb6b10c066185908faf66a097/yolov8n.onnx',
+    sha256: 'dd48a79dd7fec8ca25fde4eca742ff7bca23b27e2e903eb23bc1d9f83a459bd2',
+    size: 12769720,
+  },
 ];
 
 function copyWasm() {

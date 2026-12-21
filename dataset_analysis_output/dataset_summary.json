@@ -1,0 +1,438 @@
+{
+  "generated_at": "2026-12-16T19:37:20",
+  "dataset_name": "DAiSEE (Dataset for Affective States in E-Environments)",
+  "archive_meta": {
+    "zip_path": "/home/imonfarazi/9 Semester/Thesis/classvision-ai/DAiSEE.zip",
+    "archive_size_gb": 14.276209308765829,
+    "total_uncompressed_gb": 14.418011215515435,
+    "total_compressed_gb": 14.274274400435388,
+    "ext_counts": {
+      ".txt": 4,
+      ".avi": 8232,
+      ".mp4": 836,
+      "(none)": 2,
+      ".csv": 4,
+      ".py": 2
+    },
+    "split_txt_counts": {
+      "Train.txt": 5482,
+      "Validation.txt": 1720,
+      "Test.txt": 1866
+    },
+    "gender_txt_raw_counts": {
+      "Females_lines": 2840,
+      "Females_unique": 2840,
+      "Males_lines": 6228,
+      "Males_unique": 6228
+    },
+    "label_csv_counts": {
+      "AllLabels.csv": 8925,
+      "TrainLabels.csv": 5358,
+      "ValidationLabels.csv": 1429,
+      "TestLabels.csv": 1784,
+      "SplitCSVs_sum": 8571,
+      "Union_all_CSVs": 8986,
+      "In_AllLabels_but_not_SplitCSVs": 415,
+      "In_TestLabels_but_not_AllLabels": 61,
+      "Unlabelled_videos": 82
+    }
+  },
+  "totals": {
+    "total_video_clips": 9068,
+    "labelled_clips": 8986,
+    "unlabelled_clips": 82,
+    "total_subjects": 113,
+    "subject_overlap_across_splits": {
+      "Train_Validation": 0,
+      "Train_Test": 0,
+      "Validation_Test": 0
+    }
+  },
+  "splits": {
+    "Train": {
+      "total_clips": 5482,
+      "labelled_clips": 5482,
+      "split_csv_clips": 5358,
+      "subjects": 70,
+      "avi_clips": 4976,
+      "mp4_clips": 506,
+      "male_clips": 3739,
+      "female_clips": 1743,
+      "feature_means": {
+        "Boredom": 0.7992,
+        "Engagement": 2.4201,
+        "Confusion": 0.4309,
+        "Frustration": 0.2692
+      }
+    },
+    "Validation": {
+      "total_clips": 1720,
+      "labelled_clips": 1720,
+      "split_csv_clips": 1429,
+      "subjects": 22,
+      "avi_clips": 1536,
+      "mp4_clips": 184,
+      "male_clips": 1188,
+      "female_clips": 532,
+      "feature_means": {
+        "Boredom": 1.1465,
+        "Engagement": 2.2436,
+        "Confusion": 0.4773,
+        "Frustration": 0.3459
+      }
+    },
+    "Test": {
+      "total_clips": 1866,
+      "labelled_clips": 1784,
+      "split_csv_clips": 1784,
+      "subjects": 21,
+      "avi_clips": 1720,
+      "mp4_clips": 146,
+      "male_clips": 1301,
+      "female_clips": 565,
+      "feature_means": {
+        "Boredom": 0.7719,
+        "Engagement": 2.4047,
+        "Confusion": 0.4271,
+        "Frustration": 0.2797
+      }
+    }
+  },
+  "genders": {
+    "Male": {
+      "total_clips": 6228,
+      "pct_of_dataset": 68.68,
+      "subjects": 81,
+      "labelled_clips": 6228,
+      "feature_means": {
+        "Boredom": 0.8828,
+        "Engagement": 2.3242,
+        "Confusion": 0.3693,
+        "Frustration": 0.2534
+      }
+    },
+    "Female": {
+      "total_clips": 2840,
+      "pct_of_dataset": 31.32,
+      "subjects": 32,
+      "labelled_clips": 2758,
+      "feature_means": {
+        "Boredom": 0.8093,
+        "Engagement": 2.5167,
+        "Confusion": 0.5964,
+        "Frustration": 0.3597
+      }
+    }
+  },
+  "subject_distribution": {
+    "total_unique_subjects": 113,
+    "clips_per_subject_min": 1,
+    "clips_per_subject_median": 85.0,
+    "clips_per_subject_mean": 80.25,
+    "clips_per_subject_max": 142,
+    "clips_per_subject_std": 33.76
+  },
+  "affective_features": {
+    "Boredom": {
+      "n": 8986,
+      "mean": 0.8602,
+      "std": 0.8776,
+      "mean_norm_0_1": 0.2867,
+      "std_norm_0_1": 0.2925,
+      "median": 1.0,
+      "iqr": 2.0,
+      "min": 0,
+      "max": 3,
+      "skewness": 0.603,
+      "kurtosis": -0.6897,
+      "imbalance_ratio": 11.58,
+      "counts": {
+        "0": 3844,
+        "1": 2886,
+        "2": 1924,
+        "3": 332
+      },
+      "percentages": {
+        "0": 42.78,
+        "1": 32.12,
+        "2": 21.41,
+        "3": 3.69
+      }
+    },
+    "Engagement": {
+      "n": 8986,
+      "mean": 2.3833,
+      "std": 0.6157,
+      "mean_norm_0_1": 0.7944,
+      "std_norm_0_1": 0.2052,
+      "median": 2.0,
+      "iqr": 1.0,
+      "min": 0,
+      "max": 3,
+      "skewness": -0.641,
+      "kurtosis": 0.3484,
+      "imbalance_ratio": 72.84,
+      "counts": {
+        "0": 61,
+        "1": 458,
+        "2": 4443,
+        "3": 4024
+      },
+      "percentages": {
+        "0": 0.68,
+        "1": 5.1,
+        "2": 49.44,
+        "3": 44.78
+      }
+    },
+    "Confusion": {
+      "n": 8986,
+      "mean": 0.439,
+      "std": 0.692,
+      "mean_norm_0_1": 0.1463,
+      "std_norm_0_1": 0.2307,
+      "median": 0.0,
+      "iqr": 1.0,
+      "min": 0,
+      "max": 3,
+      "skewness": 1.4734,
+      "kurtosis": 1.4457,
+      "imbalance_ratio": 59.86,
+      "counts": {
+        "0": 5986,
+        "1": 2155,
+        "2": 745,
+        "3": 100
+      },
+      "percentages": {
+        "0": 66.61,
+        "1": 23.98,
+        "2": 8.29,
+        "3": 1.11
+      }
+    },
+    "Frustration": {
+      "n": 8986,
+      "mean": 0.286,
+      "std": 0.5814,
+      "mean_norm_0_1": 0.0953,
+      "std_norm_0_1": 0.1938,
+      "median": 0.0,
+      "iqr": 0.0,
+      "min": 0,
+      "max": 3,
+      "skewness": 2.1988,
+      "kurtosis": 4.9153,
+      "imbalance_ratio": 79.66,
+      "counts": {
+        "0": 6930,
+        "1": 1629,
+        "2": 340,
+        "3": 87
+      },
+      "percentages": {
+        "0": 77.12,
+        "1": 18.13,
+        "2": 3.78,
+        "3": 0.97
+      }
+    }
+  },
+  "correlations": {
+    "pearson": {
+      "Boredom": {
+        "Boredom": 1.0,
+        "Engagement": -0.4166,
+        "Confusion": 0.1786,
+        "Frustration": 0.2487
+      },
+      "Engagement": {
+        "Boredom": -0.4166,
+        "Engagement": 1.0,
+        "Confusion": -0.1314,
+        "Frustration": -0.2043
+      },
+      "Confusion": {
+        "Boredom": 0.1786,
+        "Engagement": -0.1314,
+        "Confusion": 1.0,
+        "Frustration": 0.4082
+      },
+      "Frustration": {
+        "Boredom": 0.2487,
+        "Engagement": -0.2043,
+        "Confusion": 0.4082,
+        "Frustration": 1.0
+      }
+    },
+    "spearman": {
+      "Boredom": {
+        "Boredom": 1.0,
+        "Engagement": -0.4035,
+        "Confusion": 0.2011,
+        "Frustration": 0.2597
+      },
+      "Engagement": {
+        "Boredom": -0.4035,
+        "Engagement": 1.0,
+        "Confusion": -0.128,
+        "Frustration": -0.1996
+      },
+      "Confusion": {
+        "Boredom": 0.2011,
+        "Engagement": -0.128,
+        "Confusion": 1.0,
+        "Frustration": 0.4284
+      },
+      "Frustration": {
+        "Boredom": 0.2597,
+        "Engagement": -0.1996,
+        "Confusion": 0.4284,
+        "Frustration": 1.0
+      }
+    }
+  },
+  "unique_label_combinations": 177,
+  "top_15_label_combinations": [
+    {
+      "Boredom": 0,
+      "Engagement": 3,
+      "Confusion": 0,
+      "Frustration": 0,
+      "count": 1958,
+      "pct": 21.79
+    },
+    {
+      "Boredom": 0,
+      "Engagement": 2,
+      "Confusion": 0,
+      "Frustration": 0,
+      "count": 930,
+      "pct": 10.35
+    },
+    {
+      "Boredom": 1,
+      "Engagement": 2,
+      "Confusion": 0,
+      "Frustration": 0,
+      "count": 728,
+      "pct": 8.1
+    },
+    {
+      "Boredom": 2,
+      "Engagement": 2,
+      "Confusion": 0,
+      "Frustration": 0,
+      "count": 683,
+      "pct": 7.6
+    },
+    {
+      "Boredom": 1,
+      "Engagement": 3,
+      "Confusion": 0,
+      "Frustration": 0,
+      "count": 574,
+      "pct": 6.39
+    },
+    {
+      "Boredom": 1,
+      "Engagement": 2,
+      "Confusion": 1,
+      "Frustration": 1,
+      "count": 272,
+      "pct": 3.03
+    },
+    {
+      "Boredom": 1,
+      "Engagement": 2,
+      "Confusion": 1,
+      "Frustration": 0,
+      "count": 272,
+      "pct": 3.03
+    },
+    {
+      "Boredom": 0,
+      "Engagement": 3,
+      "Confusion": 1,
+      "Frustration": 0,
+      "count": 248,
+      "pct": 2.76
+    },
+    {
+      "Boredom": 1,
+      "Engagement": 3,
+      "Confusion": 1,
+      "Frustration": 0,
+      "count": 235,
+      "pct": 2.62
+    },
+    {
+      "Boredom": 2,
+      "Engagement": 3,
+      "Confusion": 0,
+      "Frustration": 0,
+      "count": 194,
+      "pct": 2.16
+    },
+    {
+      "Boredom": 1,
+      "Engagement": 3,
+      "Confusion": 1,
+      "Frustration": 1,
+      "count": 184,
+      "pct": 2.05
+    },
+    {
+      "Boredom": 2,
+      "Engagement": 2,
+      "Confusion": 1,
+      "Frustration": 1,
+      "count": 153,
+      "pct": 1.7
+    },
+    {
+      "Boredom": 0,
+      "Engagement": 2,
+      "Confusion": 1,
+      "Frustration": 0,
+      "count": 145,
+      "pct": 1.61
+    },
+    {
+      "Boredom": 1,
+      "Engagement": 2,
+      "Confusion": 0,
+      "Frustration": 1,
+      "count": 143,
+      "pct": 1.59
+    },
+    {
+      "Boredom": 2,
+      "Engagement": 2,
+      "Confusion": 1,
+      "Frustration": 0,
+      "count": 136,
+      "pct": 1.51
+    }
+  ],
+  "video_file_sizes_mb": {
+    "mean": 1.628,
+    "median": 1.316,
+    "min": 0.552,
+    "max": 8.33
+  },
+  "video_stream_sample": {
+    "sampled_clips": 36,
+    "resolutions": {
+      "640x480": 36
+    },
+    "fps_mean": 30.0,
+    "frame_count_min": 300,
+    "frame_count_max": 314,
+    "duration_s_mean": 10.11,
+    "brightness_mean": 116.86,
+    "brightness_std": 15.92,
+    "contrast_mean": 48.19,
+    "sharpness_lap_var_mean": 173.78
+  }
+}

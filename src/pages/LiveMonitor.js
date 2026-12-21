@@ -87,6 +87,7 @@ export default function LiveMonitor({ liveTarget }) {
   const [label, setLabel] = useState('');
   const [showDetections, setShowDetections] = useState(true);
   const [showMatrix, setShowMatrix] = useState(true);
+  const [phoneDetection, setPhoneDetection] = useState(true);
   const [threshold, setThreshold] = useState(DEFAULT_THRESHOLD);
   const [confirmFrames, setConfirmFrames] = useState(DEFAULT_CONFIRM_FRAMES);
   const [busy, setBusy] = useState(false);
@@ -109,6 +110,7 @@ export default function LiveMonitor({ liveTarget }) {
     sessionId,
     threshold: Number(threshold),
     confirmFrames: Number(confirmFrames),
+    phoneDetection,
     scheduledStart: liveTarget?.schedule?.scheduled_date
       ? new Date(
           `${liveTarget.schedule.scheduled_date}T${String(
@@ -122,6 +124,7 @@ export default function LiveMonitor({ liveTarget }) {
   const {
     running,
     faces,
+    phones,
     attendance,
     counters,
     rosterSize,
@@ -253,7 +256,18 @@ export default function LiveMonitor({ liveTarget }) {
         engagement_score: face.engagement?.engagement_score ?? null,
         head_pose: face.engagement?.head_pose || null,
         gaze_direction: face.engagement?.gaze_direction || null,
+        phone_detected: Boolean(face.engagement?.phone_detected),
+        engaged: face.engagement?.engaged ?? true,
+        engagement_status: face.engagement?.engagement_status || null,
       })),
+    [faces]
+  );
+
+  const phoneAlertStudents = useMemo(
+    () =>
+      faces
+        .filter((face) => face.engagement?.phone_detected)
+        .map((face) => (face.matched ? face.full_name || face.student_id : 'Unknown student')),
     [faces]
   );
 
@@ -287,7 +301,7 @@ export default function LiveMonitor({ liveTarget }) {
             <div className="camera-status-endpoint">
               {running ? 'Monitoring' : 'Idle'} ·{' '}
               {engineStatus === 'ready'
-                ? 'recognition ready'
+                ? `recognition ready${engine.current?.hasEngagementModel ? ' · DAiSEE NN active' : ' · heuristic fallback'}`
                 : engineStatus === 'loading'
                 ? 'loading the face models…'
                 : 'face models unavailable'}
@@ -315,11 +329,35 @@ export default function LiveMonitor({ liveTarget }) {
           >
             {running ? 'Recording' : 'Stopped'}
           </span>
-          <span className="face-status-chip face-status-chip-info">
-            💻 Browser camera
+          <span
+            className={`face-status-chip face-status-chip-${
+              counters.phones > 0 || counters.phoneUsers > 0 ? 'danger' : 'info'
+            }`}
+          >
+            {counters.phones > 0 || counters.phoneUsers > 0
+              ? `📱 ${Math.max(counters.phones || 0, counters.phoneUsers || 0)} phone · Not engaged`
+              : '💻 Browser camera'}
           </span>
         </div>
       </div>
+
+      {/* ── Live mobile phone / disengagement alert ────────────────────── */}
+      {(counters.phones > 0 || counters.phoneUsers > 0) && (
+        <div
+          className="card camera-message camera-message-error"
+          style={{ marginBottom: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}
+        >
+          <div>
+            <strong>📱 Mobile phone detected — Not engaged in class</strong>
+            <div style={{ fontSize: 12, marginTop: 2, color: 'var(--text-secondary)' }}>
+              {phoneAlertStudents.length
+                ? `${phoneAlertStudents.join(', ')} marked Not Engaged due to mobile phone usage.`
+                : 'A mobile phone is visible in the classroom view.'}
+            </div>
+          </div>
+          <span className="badge badge-danger">NOT ENGAGED</span>
+        </div>
+      )}
 
       {/* ── Problems ───────────────────────────────────────────────────── */}
       {(actionError || recognition.error || engineError) && (
@@ -421,7 +459,7 @@ export default function LiveMonitor({ liveTarget }) {
               <div>
                 <div className="camera-panel-title">Live camera</div>
                 <div className="camera-panel-path">
-                  YuNet detection + SFace recognition run in this browser tab
+                  YuNet face + SFace recognition + YOLOv8n phone detection run in this browser tab
                 </div>
               </div>
               <div className="camera-panel-controls">
@@ -430,6 +468,12 @@ export default function LiveMonitor({ liveTarget }) {
                   checked={showDetections}
                   onChange={setShowDetections}
                   label="Face detection"
+                />
+                <ToggleSwitch
+                  id="live-phone"
+                  checked={phoneDetection}
+                  onChange={setPhoneDetection}
+                  label="Phone detection"
                 />
                 <ToggleSwitch
                   id="live-matrix"
@@ -448,6 +492,7 @@ export default function LiveMonitor({ liveTarget }) {
                 showDetections ? (
                   <RecognitionOverlay
                     faces={overlayFaces}
+                    phones={phoneDetection ? phones : []}
                     width={size?.width}
                     height={size?.height}
                     showDetails
@@ -458,6 +503,7 @@ export default function LiveMonitor({ liveTarget }) {
               <span className="camera-hint">
                 {counters.faces} face{counters.faces === 1 ? '' : 's'} in view ·{' '}
                 {counters.matched} recognised
+                {counters.phones > 0 ? ` · 📱 ${counters.phones} phone` : ''}
               </span>
             </CameraFeed>
           </div>
@@ -483,53 +529,73 @@ export default function LiveMonitor({ liveTarget }) {
                   class.
                 </div>
               ) : (
-                faces.map((face, index) => (
-                  <div
-                    className="recognition-item"
-                    key={`${face.student_id || 'unk'}-${index}`}
-                    style={{
-                      borderLeftColor: face.matched
-                        ? 'var(--accent-success)'
-                        : face.student_id
-                        ? 'var(--accent-warning)'
-                        : 'var(--accent-danger)',
-                      borderLeftWidth: 3,
-                    }}
-                  >
-                    <div className="recognition-item-name">
-                      <span
-                        style={{
-                          display: 'inline-block',
-                          width: 7,
-                          height: 7,
-                          borderRadius: '50%',
-                          background: face.matched
-                            ? 'var(--accent-success)'
-                            : face.student_id
-                            ? 'var(--accent-warning)'
-                            : 'var(--accent-danger)',
-                          marginRight: 6,
-                          flexShrink: 0,
-                        }}
-                      />
-                      {face.matched ? face.full_name || face.student_id : 'Unknown person'}
+                faces.map((face, index) => {
+                  const phoneUsing = Boolean(face.engagement?.phone_detected);
+                  const notEngaged = face.engagement && !face.engagement.engaged;
+                  const accent = phoneUsing
+                    ? 'var(--accent-danger)'
+                    : face.matched
+                    ? 'var(--accent-success)'
+                    : face.student_id
+                    ? 'var(--accent-warning)'
+                    : 'var(--accent-danger)';
+
+                  return (
+                    <div
+                      className="recognition-item"
+                      key={`${face.student_id || 'unk'}-${index}`}
+                      style={{
+                        borderLeftColor: accent,
+                        borderLeftWidth: 3,
+                      }}
+                    >
+                      <div className="recognition-item-name" style={{ justifyContent: 'space-between', gap: 6 }}>
+                        <span style={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
+                          <span
+                            style={{
+                              display: 'inline-block',
+                              width: 7,
+                              height: 7,
+                              borderRadius: '50%',
+                              background: accent,
+                              marginRight: 6,
+                              flexShrink: 0,
+                            }}
+                          />
+                          {face.matched ? face.full_name || face.student_id : 'Unknown person'}
+                        </span>
+                        {phoneUsing ? (
+                          <span className="badge badge-danger" style={{ fontSize: 10 }}>
+                            📱 Phone · Not Engaged
+                          </span>
+                        ) : notEngaged ? (
+                          <span className="badge badge-warning" style={{ fontSize: 10 }}>
+                            Not Engaged
+                          </span>
+                        ) : face.engagement ? (
+                          <span className="badge badge-success" style={{ fontSize: 10 }}>
+                            Engaged
+                          </span>
+                        ) : null}
+                      </div>
+                      <div className="recognition-item-meta">
+                        {face.matched
+                          ? `${face.external_id || 'no ID'} · sim ${
+                              (face.similarity ?? 0).toFixed(3)
+                            }`
+                          : 'no match in registry'}
+                      </div>
+                      <div className="recognition-item-meta">
+                        {face.engagement?.head_pose || '—'} · gaze{' '}
+                        {face.engagement?.gaze_direction || '—'} · ind{' '}
+                        {face.engagement?.engagement_score != null
+                          ? `${Math.round(face.engagement.engagement_score)}%`
+                          : '—'}
+                        {phoneUsing ? ' · mobile phone detected' : ''}
+                      </div>
                     </div>
-                    <div className="recognition-item-meta">
-                      {face.matched
-                        ? `${face.external_id || 'no ID'} · sim ${
-                            (face.similarity ?? 0).toFixed(3)
-                          }`
-                        : 'no match in registry'}
-                    </div>
-                    <div className="recognition-item-meta">
-                      {face.engagement?.head_pose || '—'} · gaze{' '}
-                      {face.engagement?.gaze_direction || '—'} · ind{' '}
-                      {face.engagement?.engagement_score != null
-                        ? `${Math.round(face.engagement.engagement_score)}%`
-                        : '—'}
-                    </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           </div>

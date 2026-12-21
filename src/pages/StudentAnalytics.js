@@ -29,7 +29,7 @@ function StudentCard({ student, onClick, selected }) {
       className={`student-card ${selected ? 'selected' : ''} fade-in`}
       onClick={() => onClick(student)}
     >
-      {(student.drowsy || student.attendanceStatus === 'absent') && (
+      {(student.drowsy || student.phoneDetected > 0 || student.attendanceStatus === 'absent') && (
         <div style={{ position: 'absolute', top: 10, right: 10 }}>
           <div
             style={{
@@ -90,6 +90,11 @@ function StudentCard({ student, onClick, selected }) {
           </span>
         )}
         {student.drowsy > 0 && <span className="badge badge-warning" style={{ fontSize: 9 }}>😴</span>}
+        {student.phoneDetected > 0 && (
+          <span className="badge badge-danger" style={{ fontSize: 9 }}>
+            📱 Not Engaged
+          </span>
+        )}
         {!student.faceVisible && student.samples > 0 && (
           <span className="badge badge-info" style={{ fontSize: 9 }}>🔍</span>
         )}
@@ -174,6 +179,7 @@ export default function StudentAnalytics() {
         gazeCounts: {},
         postureCounts: {},
         drowsy: 0,
+        phoneDetected: 0,
         faceInvisible: 0,
         samples: 0,
         engagementScore: 0,
@@ -198,6 +204,7 @@ export default function StudentAnalytics() {
         entry.postureCounts[row.posture] = (entry.postureCounts[row.posture] || 0) + 1;
       }
       if (row.drowsy) entry.drowsy += 1;
+      if (row.phone_detected) entry.phoneDetected += 1;
       if (row.face_visible === false) entry.faceInvisible += 1;
       entry.samples += 1;
     });
@@ -231,7 +238,12 @@ export default function StudentAnalytics() {
       if (filter === 'medium')
         return card.engagementScore >= 45 && card.engagementScore < 72 && card.samples > 0;
       if (filter === 'low') return card.engagementScore < 45 && card.samples > 0;
-      if (filter === 'alerts') return card.attendanceStatus === 'absent' || card.drowsy > 0;
+      if (filter === 'alerts')
+        return (
+          card.attendanceStatus === 'absent' ||
+          card.drowsy > 0 ||
+          card.phoneDetected > 0
+        );
       return true;
     });
 
@@ -276,6 +288,7 @@ export default function StudentAnalytics() {
       { label: 'Posture proxy', value: selected.posture || '—' },
       { label: 'Attendance', value: selected.attendanceStatus || '—' },
       { label: 'Drowsy samples', value: String(selected.drowsy) },
+      { label: 'Mobile phone events', value: String(selected.phoneDetected) },
       { label: 'Not visible', value: String(selected.faceInvisible) },
     ];
   }, [selected]);

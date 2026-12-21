@@ -23,6 +23,7 @@ yarn-error.log*
 # python / training
 train/.venv/
 train/.venv-tfjs/
+train/cache/
 train/engagement_model_keras/
 .venv/
 __pycache__/

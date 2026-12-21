@@ -1,6 +1,13 @@
 {
+  "model_name": "multiscale_temporal_affective_cnn",
+  "model_version": "2.0.0",
   "inputs": [
-    "face_landmarks_flat"
+    "landmark_sequence"
+  ],
+  "input_shape": [
+    null,
+    6,
+    1452
   ],
   "outputs": [
     "boredom",
@@ -9,8 +16,19 @@
     "frustration"
   ],
   "n_landmarks": 468,
-  "feature_dim": 1404,
+  "sequence_steps": 6,
+  "geom_dim": 24,
+  "feature_dim": 1452,
+  "preprocessing": "nose_centered_iod_scaled_plus_24_geom_plus_24_deltas",
   "label_scale": 3,
-  "val_mae": 0.1931,
-  "clips_used": 6281
+  "clips_used": 8986,
+  "split_counts": {
+    "train": 5482,
+    "validation": 1720,
+    "test": 1784
+  },
+  "val_mae": 0.19547,
+  "test_mae": 0.1765,
+  "test_mean_pearson_r": 0.1584,
+  "test_mean_roc_auc": 0.624
 }

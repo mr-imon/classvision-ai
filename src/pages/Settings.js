@@ -439,7 +439,7 @@ export default function Settings() {
             {[
               { label: 'Supabase', val: config.configured ? 'Configured' : 'Missing env' },
               { label: 'Project', val: 'wnzhdurevvhbvgooerjk' },
-              { label: 'CV Engine', val: 'YuNet (detect) + SFace (embed)' },
+              { label: 'CV Engine', val: 'YuNet + SFace + YOLOv8n (phone)' },
               { label: 'Runtime', val: 'In-browser (onnxruntime-web)' },
               { label: 'Engagement', val: 'Observable indicator model (heuristic-v1)' },
               { label: 'Database', val: 'Supabase PostgreSQL' },

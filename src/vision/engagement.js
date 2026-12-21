@@ -213,12 +213,25 @@ function classifyPosture(verticalOffset, faceAreaRatio) {
 /**
  * Score one face.
  *
- * @param landmarks  the five landmarks in frame coordinates
- * @param box        [x, y, width, height] in frame coordinates
- * @param frame      { width, height }
- * @param aligned    the aligned 112x112 crop (may be null)
+ * @param landmarks       the five landmarks in frame coordinates
+ * @param box             [x, y, width, height] in frame coordinates
+ * @param frame           { width, height }
+ * @param aligned         the aligned 112x112 crop (may be null)
+ * @param phoneDetected   whether a mobile phone is associated with this student
+ * @param phoneConfidence detection confidence for the mobile phone (0..1)
+ * @param phoneBox        [x, y, width, height] of the detected mobile phone
  */
-export function scoreEngagement({ landmarks, box, frame, aligned, weights = DEFAULT_WEIGHTS }) {
+export function scoreEngagement({
+  landmarks,
+  box,
+  frame,
+  aligned,
+  weights = DEFAULT_WEIGHTS,
+  phoneDetected = false,
+  phoneConfidence = 0,
+  phoneBox = null,
+  daiseeScores = null,
+}) {
   const [, y, width, height] = box;
   const faceAreaRatio = safeDivide(width * height, frame.width * frame.height);
   const verticalOffset = safeDivide(y + height / 2, frame.height);
@@ -240,9 +253,9 @@ export function scoreEngagement({ landmarks, box, frame, aligned, weights = DEFA
       0.45 * Math.exp(-((yaw / 45) ** 2)) +
       0.35 * Math.exp(-((pitch / 35) ** 2))
   );
-  const gazeScore = clamp(1 - Math.abs(offset) / 0.7);
+  const gazeScore = aligned ? clamp(1 - Math.abs(offset) / 0.7) : 0.75;
   const visibilityScore = faceVisible ? clamp(faceAreaRatio / 0.025) : 0;
-  const alertnessScore = clamp(openness / 0.55);
+  const alertnessScore = aligned ? clamp(openness / 0.55) : 0.75;
 
   const total =
     weights.pose * poseScore +
@@ -250,29 +263,87 @@ export function scoreEngagement({ landmarks, box, frame, aligned, weights = DEFA
     weights.visibility * visibilityScore +
     weights.alertness * alertnessScore;
   const weightSum = Object.values(weights).reduce((sum, value) => sum + value, 0) || 1;
-  const engagementScore = 100 * clamp(total / weightSum);
+  const heuristicScore = 100 * clamp(total / weightSum);
+
+  // Use the trained DAiSEE MultiScale Temporal Affective CNN directly whenever
+  // loaded; fall back to the geometric heuristic only if the model is unavailable.
+  const hasModel = Boolean(daiseeScores && Number.isFinite(daiseeScores.engagement));
+  const rawEngagementScore = hasModel
+    ? 100 * clamp(daiseeScores.engagement)
+    : heuristicScore;
+
+  const usingPhone = Boolean(phoneDetected);
+  // Active mobile phone usage overrides head/gaze score so the student is
+  // reliably classified as Not Engaged (Low attention band).
+  const engagementScore = usingPhone
+    ? Math.min(rawEngagementScore * 0.25, 22)
+    : rawEngagementScore;
 
   let attentionLevel = 'Low';
-  if (engagementScore >= HIGH_THRESHOLD * 100) attentionLevel = 'High';
-  else if (engagementScore >= LOW_THRESHOLD * 100) attentionLevel = 'Medium';
+  if (!usingPhone) {
+    if (engagementScore >= HIGH_THRESHOLD * 100) attentionLevel = 'High';
+    else if (engagementScore >= LOW_THRESHOLD * 100) attentionLevel = 'Medium';
+  }
 
-  const boredomScore =
+  const engaged = !usingPhone && engagementScore >= LOW_THRESHOLD * 100;
+  const engagementStatus = usingPhone
+    ? 'Not Engaged'
+    : attentionLevel === 'Low'
+    ? 'Not Engaged'
+    : attentionLevel === 'Medium'
+    ? 'Moderately Engaged'
+    : 'Engaged';
+
+  let distractionReason = null;
+  if (usingPhone) distractionReason = 'Using mobile phone';
+  else if (aligned && openness < 0.3) distractionReason = 'Drowsy / eyes low';
+  else if (attentionLevel === 'Low') distractionReason = 'Head or gaze off-task';
+
+  const heuristicBoredom =
     100 *
     clamp(
       1 -
         (0.45 * poseScore + 0.35 * gazeScore + 0.2 * alertnessScore)
     );
   const profile = clamp(Math.abs(yaw) / 45);
-  const confusionScore = 100 * clamp(0.6 * profile + 0.4 * (1 - gazeScore));
+  const heuristicConfusion = 100 * clamp(0.6 * profile + 0.4 * (1 - gazeScore));
+
+  const boredomScore = hasModel
+    ? 100 * clamp(daiseeScores.boredom)
+    : heuristicBoredom;
+  const confusionScore = hasModel
+    ? 100 * clamp(daiseeScores.confusion)
+    : heuristicConfusion;
+  const frustrationScore = hasModel
+    ? 100 * clamp(daiseeScores.frustration)
+    : 0;
 
   return {
     engagement_score: Math.round(engagementScore * 100) / 100,
+    raw_engagement_score: Math.round(rawEngagementScore * 100) / 100,
+    heuristic_engagement_score: Math.round(heuristicScore * 100) / 100,
+    scoring_source: hasModel ? 'daisee_tfjs' : 'heuristic_fallback',
+    daisee_scores: hasModel
+      ? {
+          boredom: Math.round(daiseeScores.boredom * 10000) / 10000,
+          engagement: Math.round(daiseeScores.engagement * 10000) / 10000,
+          confusion: Math.round(daiseeScores.confusion * 10000) / 10000,
+          frustration: Math.round(daiseeScores.frustration * 10000) / 10000,
+          sequence_frames: daiseeScores.sequence_frames ?? 1,
+        }
+      : null,
     attention_level: attentionLevel,
+    engaged,
+    engagement_status: engagementStatus,
+    distraction_reason: distractionReason,
     head_pose: classifyHeadPose(roll, yaw, pitch),
     gaze_direction: classifyGaze(offset, pitch),
     posture: classifyPosture(verticalOffset, faceAreaRatio),
     face_visible: faceVisible,
-    drowsy: openness < 0.3,
+    drowsy: aligned ? openness < 0.3 : false,
+    phone_detected: usingPhone,
+    phone_confidence: usingPhone ? Math.round(phoneConfidence * 10000) / 10000 : 0,
+    phone_box: usingPhone ? phoneBox : null,
     roll_deg: Math.round(roll * 100) / 100,
     yaw_deg: Math.round(yaw * 100) / 100,
     pitch_deg: Math.round(pitch * 100) / 100,
@@ -286,6 +357,7 @@ export function scoreEngagement({ landmarks, box, frame, aligned, weights = DEFA
     alertness_score: Math.round(alertnessScore * 10000) / 10000,
     boredom_score: Math.round(boredomScore * 100) / 100,
     confusion_score: Math.round(confusionScore * 100) / 100,
+    frustration_score: Math.round(frustrationScore * 100) / 100,
   };
 }
 

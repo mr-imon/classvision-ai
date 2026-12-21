@@ -122,6 +122,7 @@ export default function EngagementReport({ onNavigate }) {
         gaze: {},
         posture: {},
         drowsy: 0,
+        phone: 0,
         samples: 0,
       };
       const score = Number(row.engagement_score);
@@ -130,6 +131,7 @@ export default function EngagementReport({ onNavigate }) {
       if (row.gaze_direction) entry.gaze[row.gaze_direction] = (entry.gaze[row.gaze_direction] || 0) + 1;
       if (row.posture) entry.posture[row.posture] = (entry.posture[row.posture] || 0) + 1;
       if (row.drowsy) entry.drowsy += 1;
+      if (row.phone_detected) entry.phone += 1;
       entry.samples += 1;
       grouped.set(row.student_id, entry);
     });
@@ -150,6 +152,8 @@ export default function EngagementReport({ onNavigate }) {
           gaze: top(entry.gaze),
           posture: top(entry.posture),
           drowsy: entry.samples ? Math.round((entry.drowsy / entry.samples) * 100) : 0,
+          phone: entry.samples ? Math.round((entry.phone / entry.samples) * 100) : 0,
+          phoneCount: entry.phone,
         };
       })
       .sort((a, b) => b.average - a.average);
@@ -269,6 +273,12 @@ export default function EngagementReport({ onNavigate }) {
         `${lowAttention.value}% of the samples fell into the "low attention" band. Consider reviewing seating or the teaching pace for this group.`
       );
     }
+    const phoneUsers = perStudent.filter((entry) => entry.phoneCount > 0);
+    if (phoneUsers.length > 0) {
+      list.push(
+        `Mobile phone usage was detected for ${phoneUsers.length} student${phoneUsers.length === 1 ? '' : 's'} (${phoneUsers.map((entry) => entry.name).join(', ')}), marking those samples as Not Engaged.`
+      );
+    }
     const mostCommonGaze = gazeDistribution[0];
     if (mostCommonGaze) {
       list.push(
@@ -279,7 +289,7 @@ export default function EngagementReport({ onNavigate }) {
       'These are observable measurements (head orientation, gaze proxy, framing quality, eye openness) and must not be read as a statement about a student’s attention or wellbeing.'
     );
     return list;
-  }, [attentionDistribution, gazeDistribution, perStudent.length, summary]);
+  }, [attentionDistribution, gazeDistribution, perStudent, summary]);
 
   const reportPayload = useMemo(
     () => ({
@@ -324,7 +334,7 @@ export default function EngagementReport({ onNavigate }) {
                 downloadCsv(
                   `engagement-${currentSession?.session_date || 'session'}.csv`,
                   [
-                    'Student,Student ID,Mean indicator,Attention,Gaze,Posture,Drowsy %,Samples',
+                    'Student,Student ID,Mean indicator,Attention,Gaze,Posture,Drowsy %,Phone %,Samples',
                     ...perStudent.map((entry) =>
                       [
                         entry.name,
@@ -334,6 +344,7 @@ export default function EngagementReport({ onNavigate }) {
                         entry.gaze,
                         entry.posture,
                         entry.drowsy,
+                        entry.phone,
                         entry.samples,
                       ]
                         .map((value) =>
@@ -497,6 +508,7 @@ export default function EngagementReport({ onNavigate }) {
                       <th>Attention</th>
                       <th>Gaze</th>
                       <th>Posture</th>
+                      <th>Phone %</th>
                       <th>Samples</th>
                     </tr>
                   </thead>
@@ -510,6 +522,9 @@ export default function EngagementReport({ onNavigate }) {
                         <td>{entry.attention}</td>
                         <td>{entry.gaze}</td>
                         <td>{entry.posture}</td>
+                        <td style={{ color: entry.phone > 0 ? 'var(--accent-danger)' : undefined, fontWeight: entry.phone > 0 ? 700 : undefined }}>
+                          {entry.phone}%
+                        </td>
                         <td>{entry.samples}</td>
                       </tr>
                     ))}

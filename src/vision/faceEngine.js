@@ -14,6 +14,7 @@ import {
   measureQuality,
   scoreEngagement,
 } from './engagement.js';
+import { associatePhonesWithFaces, detectPhones } from './phoneDetector.js';
 import { cosineSimilarity, embedFace } from './recognizer.js';
 
 export const DEFAULT_MATCH_THRESHOLD = 0.363;
@@ -22,31 +23,58 @@ export function createFaceEngine({
   ort,
   detectorSession,
   recognizerSession,
+  phoneSession = null,
+  engagementModel = null,
   scoreThreshold = 0.5,
   nmsThreshold = 0.3,
   topK = 5000,
   minFaceSize = 60,
+  phoneThreshold = 0.25,
   weights,
 }) {
   /**
-   * Detect every face in a frame.
+   * Detect faces (and optionally mobile phones) in a frame.
    *
-   * @param image { width, height, data } — RGBA pixels
-   * @param options.embed  also compute the 128-D descriptor (off for the
-   *                       fast live loop when only boxes are needed)
+   * @param image                 { width, height, data } — RGBA pixels
+   * @param options.embed         also compute the 128-D descriptor
+   * @param options.detectPhones  also run YOLOv8n cell-phone detection
+   * @param options.phoneThreshold override confidence threshold for cell phones
    */
-  async function detect(image, options = {}) {
-    const { embed = true } = options;
-    const detections = await detectFaces(ort, detectorSession, image, {
+  async function analyzeFrame(image, options = {}) {
+    const {
+      embed = true,
+      detectPhones: runPhoneDetection = true,
+      phoneThreshold: customPhoneThreshold,
+    } = options;
+
+    const rawDetections = await detectFaces(ort, detectorSession, image, {
       scoreThreshold,
       nmsThreshold,
       topK,
     });
+    const detections = rawDetections.filter((detection) => {
+      const [, , width, height] = detection.box;
+      return Math.min(width, height) >= minFaceSize;
+    });
+
+    const objectResult =
+      runPhoneDetection && phoneSession
+        ? await detectPhones(ort, phoneSession, image, {
+            phoneThreshold: customPhoneThreshold ?? phoneThreshold,
+          })
+        : { phones: [], persons: [] };
+
+    const { facePhoneMap, unmatchedPhones } = associatePhonesWithFaces(
+      detections,
+      objectResult
+    );
 
     const faces = [];
-    for (const detection of detections) {
+    for (let index = 0; index < detections.length; index += 1) {
+      const detection = detections[index];
       const [, , width, height] = detection.box;
-      if (Math.min(width, height) < minFaceSize) continue;
+      const phoneMatch = facePhoneMap.get(index) || null;
+      const phoneDetected = Boolean(phoneMatch?.detected);
 
       const face = {
         score: detection.score,
@@ -57,14 +85,19 @@ export function createFaceEngine({
         blur: null,
         brightness: null,
         warnings: [],
+        phone_detected: phoneDetected,
+        phone_confidence: phoneMatch?.confidence ?? 0,
+        phone_box: phoneMatch?.box ?? null,
         engagement: null,
       };
 
+      let aligned = null;
       if (embed) {
         const result = await embedFace(ort, recognizerSession, image, detection.landmarks);
         if (!result) continue;
+        aligned = result.aligned;
         face.embedding = result.embedding;
-        const { blur, brightness } = measureQuality(result.aligned);
+        const { blur, brightness } = measureQuality(aligned);
         face.blur = blur;
         face.brightness = brightness;
         face.quality = computeQuality({
@@ -82,17 +115,48 @@ export function createFaceEngine({
           brightness,
           quality: face.quality,
         });
-        face.engagement = scoreEngagement({
-          landmarks: detection.landmarks,
-          box: detection.box,
-          frame: { width: image.width, height: image.height },
-          aligned: result.aligned,
-          weights,
-        });
       }
+
+      let daiseeScores = null;
+      if (engagementModel) {
+        try {
+          daiseeScores = await engagementModel.predictFace(image, detection.box);
+        } catch {
+          daiseeScores = null;
+        }
+      }
+
+      face.engagement = scoreEngagement({
+        landmarks: detection.landmarks,
+        box: detection.box,
+        frame: { width: image.width, height: image.height },
+        aligned,
+        weights,
+        phoneDetected,
+        phoneConfidence: face.phone_confidence,
+        phoneBox: face.phone_box,
+        daiseeScores,
+      });
 
       faces.push(face);
     }
+
+    return {
+      faces,
+      phones: objectResult.phones,
+      persons: objectResult.persons,
+      unmatchedPhones,
+    };
+  }
+
+  /**
+   * Detect every face in a frame (backwards-compatible array return).
+   */
+  async function detect(image, options = {}) {
+    const { faces } = await analyzeFrame(image, {
+      detectPhones: false,
+      ...options,
+    });
     return faces;
   }
 
@@ -134,5 +198,12 @@ export function createFaceEngine({
     return faces.reduce((best, face) => (face.score > best.score ? face : best));
   }
 
-  return { detect, match, bestFace };
+  return {
+    analyzeFrame,
+    detect,
+    match,
+    bestFace,
+    hasPhoneDetector: Boolean(phoneSession),
+    hasEngagementModel: Boolean(engagementModel),
+  };
 }
